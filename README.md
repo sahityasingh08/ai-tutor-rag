@@ -2,7 +2,7 @@
 
 Upload a chapter PDF and ask questions about it. The tutor answers from the chapter, shows one relevant diagram when it has a good match, and says "I couldn't find that in this chapter." when the chapter doesn't cover the question.
 
-Everything runs locally with free models, so no API key is needed.
+It runs locally with free models, so no API key is needed.
 
 **Demo video:** _add link here_
 
@@ -33,7 +33,7 @@ You need Python 3.11 or newer and [Ollama](https://ollama.com). The two models t
    uvicorn app.main:app --reload
    ```
 
-4. Open http://127.0.0.1:8000, upload `Sound.pdf` and ask a question. The first answer is slower because Ollama has to load the model.
+4. Open http://127.0.0.1:8000 and ask a question. The Sound chapter is ready to use, or click **Upload PDF** to add your own (`Sound.pdf` is included to try this). The first answer is slower because Ollama has to load the model.
 
 | Try asking | Expected result |
 |---|---|
@@ -124,7 +124,7 @@ ANSWER:
 |---|---|
 | 1 | A second chance to refuse if an off-topic question passes the score check |
 | 2 | Reduces made-up facts |
-| 3 | Keeps answers short. An earlier version let the model cite pages and it gave a wrong one, so the app now shows the pages of the retrieved chunks |
+| 3 | Keeps answers short. An earlier version let the model cite pages and it gave a wrong one, so the app now shows the pages and sections of the retrieved chunks |
 | 4 | Reduces the risk of text in the PDF being followed as instructions |
 
 ## API
@@ -197,14 +197,22 @@ python -m scripts.eval Sound.pdf        # add 80 or 250 to try another chunk siz
 - Only English has been tested.
 - Uploading the same PDF twice creates two separate topics.
 
+- The hosted version isn't answering questions yet (see below).
+
 **Next steps:** rewrite follow-up questions using chat history, combine keyword and embedding search, and check each answer against its sources.
+
+## Hosted version
+
+The page is at https://ai-tutor-rag-delta.vercel.app, but it can't answer questions yet because its AI service isn't activated. **Use the local steps above to try the chatbot.**
+
+On Vercel the app uses Vercel AI Gateway instead of Ollama (`meta/llama-3.1-8b` and `openai/text-embedding-3-small`), and PDFs can be up to 4 MB. The cutoffs and results in this README were measured only with the local models, so the hosted models still need their own tuning.
 
 ## Project structure
 
 ```text
 app/
   config.py     settings
-  llm.py        embedding and chat calls to Ollama
+  llm.py        embedding and chat calls (Ollama, or Vercel AI Gateway when hosted)
   extract.py    PDF to clean text
   chunker.py    text to chunks
   store.py      save and load chunks and embeddings

@@ -12,7 +12,7 @@ Answer ONLY using the CONTEXT below. Rules:
 
 
 def retrieve(query, chunks, vectors, k=C.TOP_K):
-    q = llm.embed(["search_query: " + query])[0]
+    q = llm.embed([C.QUERY_PREFIX + query])[0]
     sims = vectors @ q
     idx = np.argsort(-sims)[:k]
     return [(int(i), float(sims[i])) for i in idx]
@@ -47,7 +47,12 @@ def answer(query, chunks, vectors):
         "top_score": best,
         "hits": hits,
         "sources": [
-            {"chunk": chunks[i]["id"], "pages": chunks[i]["pages"], "score": round(s, 3)}
+            {
+                "chunk": chunks[i]["id"],
+                "pages": chunks[i]["pages"],
+                "section": chunks[i]["section"],
+                "score": round(s, 3),
+            }
             for i, s in used
         ],
     }

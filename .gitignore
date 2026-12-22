@@ -1,5 +1,6 @@
 .venv/
 data/*/
-.env
+.env*
+.vercel/
 __pycache__/
 .DS_Store

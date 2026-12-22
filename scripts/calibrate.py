@@ -4,12 +4,12 @@ Run: python -m scripts.calibrate Sound.pdf
 """
 
 import sys, numpy as np
-from app import extract, chunker, llm
+from app import config, extract, chunker, llm
 
 chunks = chunker.chunk_pages(extract.extract_pages(sys.argv[1]))
 vecs = np.vstack(
     [
-        llm.embed(["search_document: " + c["text"] for c in chunks[i : i + 16]])
+        llm.embed([config.DOC_PREFIX + c["text"] for c in chunks[i : i + 16]])
         for i in range(0, len(chunks), 16)
     ]
 )
@@ -32,7 +32,7 @@ OUT = [
 
 
 def top(q):
-    return float((vecs @ llm.embed(["search_query: " + q])[0]).max())
+    return float((vecs @ llm.embed([config.QUERY_PREFIX + q])[0]).max())
 
 
 i = [top(q) for q in IN]

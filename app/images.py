@@ -12,7 +12,7 @@ def load_images(path="data/images.json"):
 
 
 def image_text(it):  # what we embed: title + keywords + description
-    return f"search_document: {it['title']}. {', '.join(it['keywords'])}. {it['description']}"
+    return f"{C.DOC_PREFIX}{it['title']}. {', '.join(it['keywords'])}. {it['description']}"
 
 
 def build_image_index(items):
@@ -23,7 +23,7 @@ def pick_image(query, answer_text, items, img_vecs, grounded=True):
     """ONE best image or None. Score = 0.6*sim(query) + 0.4*sim(answer) + keyword bonus."""
     if not grounded:
         return None
-    qv = llm.embed(["search_query: " + query, "search_query: " + answer_text[:500]])
+    qv = llm.embed([C.QUERY_PREFIX + query, C.QUERY_PREFIX + answer_text[:500]])
     s = 0.6 * (img_vecs @ qv[0]) + 0.4 * (img_vecs @ qv[1])
     ql = (query + " " + answer_text).lower()
     for j, it in enumerate(items):

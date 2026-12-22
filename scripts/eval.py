@@ -5,13 +5,13 @@ Run: python -m scripts.eval Sound.pdf [chunk size in words]
 
 import json, sys, numpy as np
 from concurrent.futures import ThreadPoolExecutor
-from app import extract, chunker, llm, rag, images
+from app import config, extract, chunker, llm, rag, images
 
 size = int(sys.argv[2]) if len(sys.argv) > 2 else 140
 chunks = chunker.chunk_pages(extract.extract_pages(sys.argv[1]), target_words=size)
 vecs = np.vstack(
     [
-        llm.embed(["search_document: " + c["text"] for c in chunks[i : i + 16]])
+        llm.embed([config.DOC_PREFIX + c["text"] for c in chunks[i : i + 16]])
         for i in range(0, len(chunks), 16)
     ]
 )

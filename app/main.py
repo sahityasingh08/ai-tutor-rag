@@ -1,30 +1,64 @@
-import os, tempfile, uuid
+import logging, os, tempfile, threading, uuid
 from typing import Annotated
 
 import httpx
 import numpy as np
-from fastapi import FastAPI, UploadFile, File, HTTPException
+from fastapi import Depends, FastAPI, Request, UploadFile, File, HTTPException
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, StringConstraints
 
 from . import config as C, extract, chunker, llm, store, rag, images
 
-app = FastAPI(title="AI Tutor")
+
+async def use_request_token(request: Request):
+    if C.ON_VERCEL:  # never trust this header anywhere else
+        llm.TOKEN.set(request.headers.get("x-vercel-oidc-token", ""))
+
+
+app = FastAPI(title="AI Tutor", dependencies=[Depends(use_request_token)])
 app.mount("/static", StaticFiles(directory="static"), name="static")
 IMAGES = images.load_images()
+SAMPLE_ID = "sound"
+SAMPLE = None  # built on first use, kept in memory
+SAMPLE_LOCK = threading.Lock()
 IMG_VECS = None  # built on first use so the server starts even if Ollama is slow
 
 
 @app.exception_handler(httpx.HTTPError)
-def ollama_down(request, exc):
+def model_down(request, exc):
+    logging.getLogger("uvicorn.error").error("AI model request failed: %s", exc)
     return JSONResponse(
         status_code=503,
-        content={"detail": "AI model unavailable. Is Ollama running?"},
+        content={
+            "detail": (
+                "AI model unavailable or its daily limit is used up. Try again later."
+                if C.HOSTED
+                else "AI model unavailable. Is Ollama running?"
+            )
+        },
     )
 
 
+def embed_chunks(chunks):
+    vecs = []
+    for i in range(0, len(chunks), 16):  # batch to stay inside model limits
+        vecs.append(llm.embed([C.DOC_PREFIX + c["text"] for c in chunks[i : i + 16]]))
+    return np.vstack(vecs)
+
+
+def sample_topic():
+    global SAMPLE
+    with SAMPLE_LOCK:  # two first visitors must not both build it
+        if SAMPLE is None:
+            chunks = chunker.chunk_pages(extract.extract_pages(C.SAMPLE_PDF))
+            SAMPLE = (chunks, embed_chunks(chunks))
+    return SAMPLE
+
+
 def get_topic(topic_id):
+    if topic_id == SAMPLE_ID:
+        return sample_topic()
     try:
         topic = store.load(topic_id)
     except ValueError:
@@ -63,12 +97,10 @@ def upload(file: UploadFile = File(...)):
     chunks = chunker.chunk_pages(pages)
     if not chunks:
         raise HTTPException(422, "No usable text found")
-    vecs = []
-    for i in range(0, len(chunks), 16):  # batch to stay inside model limits
-        vecs.append(llm.embed(["search_document: " + c["text"] for c in chunks[i : i + 16]]))
+    vecs = embed_chunks(chunks)
 
     topic_id = uuid.uuid4().hex[:12]
-    store.save(topic_id, chunks, np.vstack(vecs))
+    store.save(topic_id, chunks, vecs)
     return {"topicId": topic_id, "pages": len(pages), "chunks": len(chunks)}
 
 
@@ -97,5 +129,6 @@ def chat(body: ChatIn):
 
 @app.get("/images/{topic_id}")
 def list_images(topic_id: str):
-    get_topic(topic_id)
+    if topic_id != SAMPLE_ID:  # the sample always exists, so don't build it just for this list
+        get_topic(topic_id)
     return [{**i, "url": f"/static/images/{i['filename']}"} for i in IMAGES]

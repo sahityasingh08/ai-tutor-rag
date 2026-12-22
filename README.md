@@ -4,7 +4,7 @@ Upload a chapter PDF and ask questions about it. The tutor answers from the chap
 
 It runs locally with free models, so no API key is needed.
 
-**Demo video:** [docs/demo.mp4](docs/demo.mp4) (captions, no sound)
+**Demo video:** shared separately with the submission
 
 ![The tutor answering a question with the vocal cords diagram and its sources](docs/screenshot.png)
 
@@ -254,5 +254,5 @@ static/         web page and diagrams
 data/           images.json and saved uploads
 scripts/        calibration, evaluation and quick checks
 tests/          golden questions and automated tests
-docs/           screenshot and demo video
+docs/           screenshot
 ```

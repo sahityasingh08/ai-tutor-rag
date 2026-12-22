@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AI Tutor</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 760px; margin: 2rem auto; padding: 0 1rem; color: #1f2937; }
+    .row { display: flex; gap: .5rem; align-items: center; flex-wrap: wrap; margin: 1rem 0; }
+    #log { border: 1px solid #d1d5db; border-radius: 8px; height: 55vh; overflow-y: auto; padding: 1rem; }
+    .msg { padding: .7rem .9rem; border-radius: 8px; margin-bottom: .8rem; white-space: pre-wrap; line-height: 1.5; }
+    .user { background: #dbeafe; margin-left: 20%; }
+    .bot { background: #f3f4f6; margin-right: 10%; }
+    .msg img { display: block; max-width: 100%; max-height: 280px; margin-top: .7rem; border-radius: 6px; }
+    .msg small { display: block; margin-top: .4rem; color: #4b5563; }
+    .err { color: #b00020; }
+    #q { flex: 1; padding: .6rem; font-size: 1rem; }
+    button { padding: .6rem 1rem; font-size: 1rem; cursor: pointer; }
+    button:disabled { cursor: not-allowed; }
+  </style>
+</head>
+<body>
+  <h1>AI Tutor</h1>
+  <div class="row">
+    <input type="file" id="file" accept="application/pdf" aria-label="Chapter PDF">
+    <button id="upload">Upload</button>
+    <span id="status" role="status">Upload a chapter PDF to begin.</span>
+  </div>
+  <div id="log" aria-live="polite"></div>
+  <form class="row" id="form">
+    <input id="q" maxlength="500" placeholder="Ask a question..." aria-label="Question" disabled>
+    <button id="send" disabled>Send</button>
+  </form>
+
+<script>
+let topic = null;
+const $ = id => document.getElementById(id);
+
+// textContent never runs HTML, so the model's text is safe to show (no XSS)
+function add(parent, tag, cls, text) {
+  const el = document.createElement(tag);
+  el.className = cls;
+  el.textContent = text;
+  parent.appendChild(el);
+  return el;
+}
+
+async function call(url, options) {
+  const r = await fetch(url, options);
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(typeof j.detail === 'string' ? j.detail : 'Invalid request');
+  return j;
+}
+
+function setStatus(text, isError = false) {
+  $('status').textContent = text;
+  $('status').className = isError ? 'err' : '';
+}
+
+function lockChat(locked) {
+  $('q').disabled = $('send').disabled = locked;
+}
+
+$('upload').onclick = async () => {
+  const f = $('file').files[0];
+  if (!f) return setStatus('Choose a PDF first', true);
+  $('upload').disabled = true;
+  lockChat(true);
+  setStatus('Processing... this can take a minute');
+  const fd = new FormData();
+  fd.append('file', f);
+  try {
+    const j = await call('/upload', { method: 'POST', body: fd });
+    topic = j.topicId;
+    $('log').textContent = '';
+    setStatus(`Ready: ${j.pages} pages, ${j.chunks} chunks`);
+  } catch (e) {
+    setStatus(e.message, true);
+  }
+  $('upload').disabled = false;
+  lockChat(!topic);
+};
+
+$('form').onsubmit = async event => {
+  event.preventDefault();
+  const q = $('q').value.trim();
+  if (!q || !topic) return;
+  $('q').value = '';
+  lockChat(true);
+  $('upload').disabled = true;
+  add($('log'), 'div', 'msg user', q);
+  const bot = add($('log'), 'div', 'msg bot', 'Thinking...');
+  bot.scrollIntoView({ block: 'nearest' });
+  try {
+    const j = await call('/chat', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ topicId: topic, question: q })
+    });
+    bot.textContent = j.answer;
+    if (j.image) {
+      const img = document.createElement('img');
+      img.onload = () => bot.scrollIntoView({ block: 'nearest' });
+      img.src = j.image.url;
+      img.alt = j.image.title;
+      bot.appendChild(img);
+      add(bot, 'small', '', j.image.title);
+    }
+    if (j.sources.length) {
+      const pages = [...new Set(j.sources.flatMap(s => s.pages))].sort((a, b) => a - b);
+      add(bot, 'small', '', 'Source pages: ' + pages.join(', '));
+    }
+  } catch (e) {
+    bot.textContent = 'Error: ' + e.message;
+    bot.classList.add('err');
+  }
+  bot.scrollIntoView({ block: 'nearest' });
+  $('upload').disabled = false;
+  lockChat(false);
+  $('q').focus();
+};
+</script>
+</body>
+</html>

@@ -59,10 +59,17 @@
     #ideas { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; align-items: flex-start; gap: .6rem; }
     #ideas button { padding: .45rem 1.1rem; border: 1.5px solid var(--ink); border-radius: 99px; background: #fff; text-align: left; line-height: 1.4; }
     #ideas button:hover:enabled { background: var(--pale); }
-    .chatting #welcome, .chatting main::before { display: none; }
+    .chatting #welcome, .chatting #assets, .chatting main::before { display: none; }
+    #assets svg { position: absolute; fill: none; stroke: #cdb893; stroke-width: 1.25; overflow: visible; }
+    #assets .curve { stroke: var(--orange); stroke-width: 2; }
+    #assets text { fill: var(--muted); stroke: none; font-size: 13px; text-anchor: middle; }
+    #assets .wave { top: 9vh; right: 2.5rem; width: 19rem; }
+    #assets .air { left: max(1.75rem, calc(50% - 23.25rem)); bottom: 9.5rem; width: 24rem; }
+    @media (max-width: 1240px) { #assets .wave { right: 1.25rem; width: 10.5rem; } #assets .wave text { display: none; } }
+    @media (max-height: 760px) { #assets .air { display: none; } }
     main::before {  /* sound spreading out from the question box */
-      content: ""; position: absolute; right: 0; bottom: 0; width: min(46%, 72vh); aspect-ratio: 1;
-      background: radial-gradient(circle farthest-side at 100% 100%, var(--orange) 0 30%, #fff 30.2% 44%, var(--yellow) 44.2% 66%, #fff 66.2% 78%, var(--orange) 78.2% 99.8%, #fff 100%);
+      content: ""; position: absolute; right: 0; bottom: 0; width: min(46%, 56vh); aspect-ratio: 1;
+      background: radial-gradient(circle farthest-side at 100% 100%, var(--orange) 0 30%, #fff 30.2% 44%, var(--yellow) 44.2% 66%, #fff 66.2% 78%, var(--orange) 78.2% 99.8%, transparent 100%);
     }
 
     #log { padding-top: 1.5rem; padding-bottom: 1.5rem; }
@@ -102,6 +109,7 @@
       .column { padding: 0 1.1rem; }
       #welcome { padding-top: 1.75rem; }
       main::before { width: min(62%, 38vh); }
+      #assets { display: none; }
       .you { max-width: 90%; }
       figure img { max-height: 15rem; }
     }
@@ -126,6 +134,20 @@
   </aside>
 
   <main>
+    <div id="assets" aria-hidden="true">
+      <svg class="wave" viewBox="0 0 304 180">
+        <path d="M20 12V168M20 90H296"/>
+        <path class="curve" d="M20 90.0 25 79.0 30 68.6 35 59.5 40 52.1 45 47.0 50 44.3 55 44.3 60 47.0 65 52.1 70 59.5 75 68.6 80 79.0 85 90.0 90 101.0 95 111.4 100 120.5 105 127.9 110 133.0 115 135.7 120 135.7 125 133.0 130 127.9 135 120.5 140 111.4 145 101.0 150 90.0 155 79.0 160 68.6 165 59.5 170 52.1 175 47.0 180 44.3 185 44.3 190 47.0 195 52.1 200 59.5 205 68.6 210 79.0 215 90.0 220 101.0 225 111.4 230 120.5 235 127.9 240 133.0 245 135.7 250 135.7 255 133.0 260 127.9 265 120.5 270 111.4 275 101.0 280 90.0"/>
+        <path d="M52.5 24H182.5M52.5 19v10M182.5 19v10M117.5 90V136"/>
+        <text x="117" y="16">Wavelength</text>
+        <text x="117" y="154">Amplitude</text>
+      </svg>
+      <svg class="air" viewBox="0 0 384 84">
+        <path d="M0.0 0V56M10.2 0V56M20.0 0V56M29.2 0V56M37.4 0V56M44.4 0V56M50.2 0V56M54.8 0V56M58.2 0V56M60.8 0V56M62.7 0V56M64.3 0V56M65.9 0V56M68.0 0V56M70.8 0V56M74.6 0V56M79.6 0V56M85.8 0V56M93.2 0V56M101.8 0V56M111.2 0V56M121.2 0V56M131.4 0V56M141.5 0V56M151.2 0V56M160.0 0V56M167.9 0V56M174.5 0V56M179.9 0V56M184.1 0V56M187.2 0V56M189.5 0V56M191.2 0V56M192.8 0V56M194.5 0V56M196.8 0V56M199.9 0V56M204.1 0V56M209.5 0V56M216.1 0V56M224.0 0V56M232.8 0V56M242.5 0V56M252.6 0V56M262.8 0V56M272.8 0V56M282.2 0V56M290.8 0V56M298.2 0V56M304.4 0V56M309.4 0V56M313.2 0V56M316.0 0V56M318.1 0V56M319.7 0V56M321.3 0V56M323.2 0V56M325.8 0V56M329.2 0V56M333.8 0V56M339.6 0V56M346.6 0V56M354.8 0V56M364.0 0V56M373.8 0V56M384.0 0V56"/>
+        <text x="64" y="78">Compression</text>
+        <text x="256" y="78">Rarefaction</text>
+      </svg>
+    </div>
     <div id="scroll">
       <section class="column" id="welcome">
         <h2 id="title">Ask anything about the Sound chapter</h2>

@@ -70,7 +70,8 @@ def get_topic(topic_id):
 
 @app.get("/")
 def home():
-    return FileResponse("static/index.html")
+    # no-cache: browsers check for a newer page instead of showing an old copy
+    return FileResponse("static/index.html", headers={"Cache-Control": "no-cache"})
 
 
 @app.post("/upload")

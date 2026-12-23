@@ -1,5 +1,25 @@
-import json, os, numpy as np
+import json, os, re, numpy as np
 from . import config as C, llm
+
+# "give without diagram", "no image please", "don't show a picture", "text only"
+NO_IMAGE = re.compile(
+    r"(?:\b(?:and|but|please|with)\s+)*"
+    r"(?:\b(?:give|show|answer|explain|tell)(?:\s+(?:me|it|this))*\s+)?"
+    r"\b(?:without|no need (?:of|for)|no|skip"
+    r"|(?:do not|don['’]?t)\s+(?:show|give|add|include|want|need)(?:\s+me)?)\s+"
+    r"(?:(?:any|a|an|the)\s+)?(?:diagram|image|picture|photo|figure)s?\b(?:\s+please)?"
+    r"|\b(?:text only|only text)\b",
+    re.IGNORECASE,
+)
+
+
+def split_no_image(question):
+    """Return (question without the "no diagram" words, True if an image is allowed)."""
+    text, found = NO_IMAGE.subn(" ", question)
+    if not found:
+        return question, True
+    text = " ".join(re.sub(r"\(\s*\)", " ", text).split()).strip(" ,.;:-")
+    return (text if len(text) > 1 else question), False
 
 
 def load_images(path="data/images.json"):

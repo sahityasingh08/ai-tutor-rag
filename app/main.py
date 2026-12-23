@@ -116,10 +116,13 @@ class ChatIn(BaseModel):
 def chat(body: ChatIn):
     global IMG_VECS
     chunks, vecs = get_topic(body.topicId)
-    res = rag.answer(body.question, chunks, vecs)
-    if IMG_VECS is None:
-        IMG_VECS = images.build_image_index(IMAGES)
-    img = images.pick_image(body.question, res["answer"], IMAGES, IMG_VECS, res["grounded"])
+    question, image_allowed = images.split_no_image(body.question)
+    res = rag.answer(question, chunks, vecs)
+    img = None
+    if image_allowed:
+        if IMG_VECS is None:
+            IMG_VECS = images.build_image_index(IMAGES)
+        img = images.pick_image(question, res["answer"], IMAGES, IMG_VECS, res["grounded"])
     return {
         "answer": res["answer"],
         "image": img,

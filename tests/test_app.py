@@ -10,7 +10,7 @@ import pymupdf
 import pytest
 from fastapi.testclient import TestClient
 
-from app import chunker, config, llm, rag, store
+from app import chunker, config, images, llm, rag, store
 from app.main import app
 
 client = TestClient(app)
@@ -115,6 +115,32 @@ def test_answer_has_one_image_and_sources(monkeypatch, topic_id):
     j = ask("How does a school bell make sound?", topic_id).json()
     assert isinstance(j["image"], dict)
     assert j["sources"][0]["pages"] == [1]
+
+
+@pytest.mark.parametrize(
+    "extra", ["give without diagram", "no image please", "Don't show me a picture", "(text only)"]
+)
+def test_no_image_when_the_student_asks_for_none(monkeypatch, topic_id, extra):
+    monkeypatch.setattr(config, "MIN_SIM", -1)
+    monkeypatch.setattr(config, "IMG_MIN_SIM", -1)  # any allowed image would be shown
+    j = ask(f"How does a school bell make sound? {extra}", topic_id).json()
+    assert j["image"] is None
+    assert j["sources"]  # the answer itself is still given
+
+
+@pytest.mark.parametrize(
+    "question, expected",
+    [
+        ("What is an echo? give without diagram", ("What is an echo?", False)),
+        ("What is an echo? (text only)", ("What is an echo?", False)),
+        ("Explain echo without a diagram", ("Explain echo", False)),
+        ("Why is there no sound in vacuum?", ("Why is there no sound in vacuum?", True)),
+        ("Explain the diagram of vocal cords", ("Explain the diagram of vocal cords", True)),
+        ("no diagram", ("no diagram", False)),
+    ],
+)
+def test_no_image_words_are_removed_from_the_question(question, expected):
+    assert images.split_no_image(question) == expected
 
 
 def test_model_down_is_503(monkeypatch, topic_id):

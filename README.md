@@ -94,7 +94,7 @@ score = 0.6 x similarity to the question
       + 0.03 for each keyword found in the question or answer
 ```
 
-The highest-scoring diagram is shown only if it reaches `IMG_MIN_SIM`. **No image** is shown if the score is too low or the tutor refused, because a wrong picture is worse than none.
+The highest-scoring diagram is shown only if it reaches `IMG_MIN_SIM`. **No image** is shown if the score is too low or the tutor refused, because a wrong picture is worse than none. A student can also ask for text only, for example "What is an echo? without diagram". Those words are removed before the search, so they don't affect the answer.
 
 ## Prompts used
 
@@ -214,6 +214,7 @@ python -m pytest
 | "What is the speed of light?" | Passes the score check (0.72) because it is close to "speed of sound", then the LLM refuses because of rule 1 | Real app |
 | "What is sound?" | Answer without an image, because no diagram scores high enough | Real app |
 | "What is vibration?" (several diagrams fit) | Exactly one image, the musical instruments chart | Real app |
+| "What are compression and rarefaction? give without diagram" | Answer without an image | Test, real app |
 | Question in Hindi or Kannada | Refusal. Only English is supported | Real app |
 | Follow-up such as "explain it again" | Refusal, because there is no chat memory | Real app |
 

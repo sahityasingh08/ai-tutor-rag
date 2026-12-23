@@ -12,7 +12,7 @@ It runs locally with free models, so no API key is needed.
 
 ## Run it locally
 
-You need Python 3.11 or newer and [Ollama](https://ollama.com). The two models take about 2.3 GB of disk space.
+You need Python 3.11 to 3.14 and [Ollama](https://ollama.com). Python 3.15 doesn't work yet, because a package used by PyMuPDF isn't available for it. Check yours with `python3 --version`; if it is 3.15, use another installed version in step 2, such as `python3.14 -m venv .venv`. The two models take about 2.3 GB of disk space.
 
 1. With Ollama running, download the models:
 

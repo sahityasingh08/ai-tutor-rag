@@ -4,7 +4,7 @@ Upload a chapter PDF and ask questions about it. The tutor answers from the chap
 
 It runs locally with free models, so no API key is needed.
 
-**Demo video:** shared separately with the submission
+**Demo video (2 min 47 s):** [watch or download AI-Tutor-Demo.mp4](https://github.com/sahityasingh08/ai-tutor-rag/releases/download/v1.0/AI-Tutor-Demo.mp4), attached to the [v1.0 release](https://github.com/sahityasingh08/ai-tutor-rag/releases/tag/v1.0)
 
 ![The tutor answering a question with the vocal cords diagram and its sources](docs/screenshot.png)
 
@@ -204,6 +204,7 @@ python -m pytest
 | Scanned or image-only PDF | 422, nothing is stored | Test |
 | PDF over the size limit | 413 before the PDF is opened | Test |
 | Same PDF uploaded twice | Two separate topics. This is simple and keeps users apart, but stores the text twice | Test, real app |
+| Two different PDFs uploaded at the same time | Two topics, and each one answers only from its own PDF | Real app |
 | Unknown or invalid `topicId` | 404 or 400 | Test |
 | Empty, blank or 5,000-character question | 422 | Test |
 | Ollama not running | 503, and the page shows the message | Test, real app |
@@ -227,7 +228,6 @@ Each of the 6 diagrams was shown for at least one question on the real app.
 - The diagrams, cutoffs and text cleaning were set up for the Sound chapter. Another chapter needs its own `images.json` and tuning.
 - Only English is supported. Questions in Hindi and Kannada were refused.
 - Uploading the same PDF twice creates two separate topics.
-
 - The hosted version isn't answering questions yet (see below).
 
 **Next steps:** rewrite follow-up questions using chat history, combine keyword and embedding search, and check each answer against its sources.

@@ -20,7 +20,7 @@ else:
 FAKE_MODELS = os.getenv("FAKE_MODELS", "0") == "1" # offline dry-run for tests
 TOP_K = int(os.getenv("TOP_K", "4"))
 MIN_SIM = float(os.getenv("MIN_SIM", "0.63"))  # below this => "not in the chapter"
-IMG_MIN_SIM = float(os.getenv("IMG_MIN_SIM", "0.72"))
+IMG_MIN_SIM = float(os.getenv("IMG_MIN_SIM", "0.72"))  # below this => no diagram
 MAX_PDF_MB = int(os.getenv("MAX_PDF_MB", "4" if ON_VERCEL else "20"))  # Vercel limit: 4.5 MB
 DATA_DIR = os.getenv("DATA_DIR", "/tmp/data" if ON_VERCEL else "data")  # only /tmp is writable there
 SAMPLE_PDF = "Sound.pdf"  # chapter that is ready without an upload

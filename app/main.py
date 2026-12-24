@@ -1,4 +1,5 @@
 import logging, os, tempfile, threading, uuid
+from functools import cache
 from typing import Annotated
 
 import httpx
@@ -8,7 +9,7 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, StringConstraints
 
-from . import config as C, extract, chunker, llm, store, rag, images
+from . import config as C, extract, chunker, llm, store, rag, images, keyword
 
 
 async def use_request_token(request: Request):
@@ -47,11 +48,16 @@ def embed_chunks(chunks):
     return np.vstack(vecs)
 
 
+@cache
+def sample_chunks():
+    return chunker.chunk_pages(extract.extract_pages(C.SAMPLE_PDF))
+
+
 def sample_topic():
     global SAMPLE
     with SAMPLE_LOCK:  # two first visitors must not both build it
         if SAMPLE is None:
-            chunks = chunker.chunk_pages(extract.extract_pages(C.SAMPLE_PDF))
+            chunks = sample_chunks()
             SAMPLE = (chunks, embed_chunks(chunks))
     return SAMPLE
 
@@ -98,11 +104,40 @@ def upload(file: UploadFile = File(...)):
     chunks = chunker.chunk_pages(pages)
     if not chunks:
         raise HTTPException(422, "No usable text found")
-    vecs = embed_chunks(chunks)
+    try:
+        vecs = embed_chunks(chunks)
+    except httpx.HTTPError:
+        if not C.HOSTED:
+            raise
+        vecs = np.zeros((0, 1))  # no embeddings: this topic uses keyword search
 
     topic_id = uuid.uuid4().hex[:12]
     store.save(topic_id, chunks, vecs)
     return {"topicId": topic_id, "pages": len(pages), "chunks": len(chunks)}
+
+
+def ai_answer(topic_id, question, image_allowed):
+    global IMG_VECS
+    chunks, vecs = get_topic(topic_id)
+    if not len(vecs):  # uploaded while the AI model was off
+        return keyword_answer(topic_id, question, image_allowed)
+    if IMG_VECS is None:
+        IMG_VECS = images.build_image_index(IMAGES)
+    diagram = images.describe_match(question, IMAGES, IMG_VECS)
+    res = rag.answer(question, chunks, vecs, diagram)
+    img = None
+    if image_allowed:
+        img = images.pick_image(question, res["answer"], IMAGES, IMG_VECS, res["grounded"])
+    return res, img
+
+
+def keyword_answer(topic_id, question, image_allowed):
+    """Backup for the hosted site while its AI model is off."""
+    sample = topic_id == SAMPLE_ID
+    chunks = sample_chunks() if sample else get_topic(topic_id)[0]
+    res = keyword.answer(question, chunks, IMAGES if sample else [])
+    img = keyword.pick_image(question, IMAGES, res["grounded"]) if image_allowed else None
+    return res, img
 
 
 class ChatIn(BaseModel):
@@ -114,15 +149,14 @@ class ChatIn(BaseModel):
 
 @app.post("/chat")
 def chat(body: ChatIn):
-    global IMG_VECS
-    chunks, vecs = get_topic(body.topicId)
     question, image_allowed = images.split_no_image(body.question)
-    res = rag.answer(question, chunks, vecs)
-    img = None
-    if image_allowed:
-        if IMG_VECS is None:
-            IMG_VECS = images.build_image_index(IMAGES)
-        img = images.pick_image(question, res["answer"], IMAGES, IMG_VECS, res["grounded"])
+    try:
+        res, img = ai_answer(body.topicId, question, image_allowed)
+    except httpx.HTTPError as e:
+        if not C.HOSTED:
+            raise
+        logging.getLogger("uvicorn.error").error("Using keyword search, AI model failed: %s", e)
+        res, img = keyword_answer(body.topicId, question, image_allowed)
     return {
         "answer": res["answer"],
         "image": img,

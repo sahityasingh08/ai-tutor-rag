@@ -10,7 +10,7 @@ import pymupdf
 import pytest
 from fastapi.testclient import TestClient
 
-from app import chunker, config, images, llm, rag, store
+from app import chunker, config, images, keyword, llm, rag, store
 from app.main import app
 
 client = TestClient(app)
@@ -151,6 +151,52 @@ def test_model_down_is_503(monkeypatch, topic_id):
     r = ask("What is sound?", topic_id)
     assert r.status_code == 503
     assert "unavailable" in r.json()["detail"]
+
+
+def test_matching_diagram_description_is_given_to_the_llm(monkeypatch, topic_id):
+    seen = []
+    monkeypatch.setattr(config, "MIN_SIM", -1)
+    monkeypatch.setattr(config, "IMG_MIN_SIM", 0.3)  # fake embeddings give lower scores
+    monkeypatch.setattr(llm, "chat", lambda system, user: seen.append(user) or "ok")
+    ask("Which parts of musical instruments vibrate: sitar strings, flute air, drum membrane?", topic_id)
+    ask("Who is the prime minister?", topic_id)
+    assert "strings of a sitar" in seen[0]
+    assert "[diagram]" not in seen[1]
+
+
+# ---------- hosted site while its AI model is off ----------
+
+
+@pytest.fixture
+def hosted_without_ai(monkeypatch):
+    def fail(*args):
+        raise httpx.ConnectError("refused")
+
+    monkeypatch.setattr(config, "HOSTED", True)
+    monkeypatch.setattr(llm, "embed", fail)
+
+
+def test_hosted_site_falls_back_to_keyword_search(hosted_without_ai):
+    j = ask("How do we produce our voice?", "sound").json()
+    assert j["answer"].startswith(keyword.NOTE)  # says that the AI is off
+    assert "vocal cords" in j["answer"]
+    assert j["image"]["id"] == "img_003"
+    assert j["sources"][0]["pages"]
+    assert ask("How do we produce our voice? no diagram", "sound").json()["image"] is None
+
+
+def test_keyword_search_refuses_off_topic_questions(hosted_without_ai):
+    j = ask("Who won the cricket world cup?", "sound").json()
+    assert j["answer"] == rag.REFUSAL
+    assert j["image"] is None
+    assert j["sources"] == []
+
+
+def test_upload_works_on_the_hosted_site_without_ai(hosted_without_ai):
+    r = upload(make_pdf(TEXT))
+    assert r.status_code == 200
+    j = ask("What does a hammer do to a bell?", r.json()["topicId"]).json()
+    assert "hammer hits it" in j["answer"]
 
 
 def test_topic_still_works_after_restart(topic_id):

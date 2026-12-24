@@ -39,13 +39,20 @@ def build_image_index(items):
     return llm.embed([image_text(i) for i in items])
 
 
+def describe_match(query, items, img_vecs):
+    """Description of the diagram that matches the question, or "" if none is close."""
+    s = img_vecs @ llm.embed([C.QUERY_PREFIX + query])[0]
+    j = int(np.argmax(s))
+    return items[j]["description"] if s[j] >= C.IMG_MIN_SIM else ""
+
+
 def pick_image(query, answer_text, items, img_vecs, grounded=True):
-    """ONE best image or None. Score = 0.6*sim(query) + 0.4*sim(answer) + keyword bonus."""
+    """ONE best image or None. Score = 0.6*sim(query) + 0.4*sim(answer) + question keywords."""
     if not grounded:
         return None
     qv = llm.embed([C.QUERY_PREFIX + query, C.QUERY_PREFIX + answer_text[:500]])
     s = 0.6 * (img_vecs @ qv[0]) + 0.4 * (img_vecs @ qv[1])
-    ql = (query + " " + answer_text).lower()
+    ql = query.lower()  # the answer's wording changes between runs, so it gets no bonus
     for j, it in enumerate(items):
         s[j] += 0.03 * sum(k.lower() in ql for k in it["keywords"])  # tie-breaker only
     j = int(np.argmax(s))

@@ -22,7 +22,7 @@ with open("tests/golden.json", encoding="utf-8") as f:
 
 
 def check(g):
-    r = rag.answer(g["q"], chunks, vecs)
+    r = rag.answer(g["q"], chunks, vecs, images.describe_match(g["q"], items, img_vecs))
     img = images.pick_image(g["q"], r["answer"], items, img_vecs, r["grounded"])
     image_id = img["id"] if img else None
     refuse = g.get("expect_refusal", False)

@@ -18,7 +18,8 @@ def retrieve(query, chunks, vectors, k=C.TOP_K):
     return [(int(i), float(sims[i])) for i in idx]
 
 
-def answer(query, chunks, vectors):
+def answer(query, chunks, vectors, diagram=""):
+    """diagram: description of the diagram that matches the question, or ""."""
     hits = retrieve(query, chunks, vectors)
     best = hits[0][1]
     refused = {
@@ -36,6 +37,8 @@ def answer(query, chunks, vectors):
         f"[p.{'-'.join(map(str, chunks[i]['pages']))} | {chunks[i]['section']}]\n{chunks[i]['text']}"
         for i, s in used
     )
+    if diagram:
+        ctx += f"\n\n[diagram]\n{diagram}"
     user = f"CONTEXT:\n{ctx}\n\nQUESTION: {query}\n\nANSWER:"
     text = llm.chat(SYSTEM, user)
     if "find that in this chapter" in text.lower():  # the LLM itself refused
